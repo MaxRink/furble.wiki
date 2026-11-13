@@ -1,0 +1,79 @@
+# Getting started
+
+## Supported boards
+
+furble runs on these M5Stack ESP32 boards:
+
+- M5StickC (80x160)
+- M5StickC Plus (135x240)
+- M5StickC Plus2 (135x240)
+- M5StickS3 (135x240)
+- M5Stack Core (320x240)
+- M5Stack Core2 (320x240, touch)
+- M5Tough (320x240, touch, untested)
+
+furble builds five release images. M5Unified detects the exact board at runtime,
+so one image covers a board family. See [Supported Hardware](Supported-Hardware)
+for the board to environment matrix.
+
+## Flashing
+
+The easiest path is the browser based flasher. Open the fork web installer in a
+Web Serial capable browser (Chrome or Edge on desktop), pick your board, connect
+the device over USB, and flash.
+
+- Fork web installer: https://maxrink.github.io/furble/
+
+To build and flash from source instead, furble is an ESP-IDF 5.x project built
+with PlatformIO:
+
+```
+FURBLE_VERSION=dev FURBLE_TEST=0 pio run -e m5stick-s3 -t upload
+```
+
+Swap `m5stick-s3` for your board environment: `m5stick-c`, `m5stick-c-plus`,
+`m5stick-s3`, `m5stack-core`, or `m5stack-core2`. See the project README for the
+full build notes.
+
+If the 4 MB Core debug image exceeds its OTA slot, use the developer-only
+`m5stack-core-usb-debug` environment. It is USB-UART only, uses one factory app
+partition, and is not a release or wireless-update image. Avoid a full erase
+when preserving NVS settings and camera bonds. Normal CI uses this profile for
+the Core debug lane; the legacy dual-OTA Core debug profile is opt-in only.
+
+## First pairing
+
+1. Put the camera into its Bluetooth pairing mode. Check the camera manual for
+   where this lives; on Fujifilm it is under the Bluetooth or connection menu.
+2. On furble, open **Scan** from the main menu.
+3. When the camera appears in the list, select it. furble connects and saves the
+   camera for next time.
+4. On later use, open **Connect** and pick the saved camera.
+
+Once connected you land on the Connected menu, with Remote, Bulb, Interval, GPS
+Data, and Disconnect. See the [UI Walkthrough](UI-Walkthrough) for a tour of each
+page and the [Controls](Controls) page for the button map.
+
+## GPS location tagging
+
+For cameras that support it (Fujifilm, Sony, and Ricoh), furble can tag photos with the
+device location using an M5Stack GPS unit on Grove Port A. Enable it under
+`Settings` > `GPS`, and configure the camera to request location data from the
+remote. The GPS/BDS Unit v1.1 (AT6668) needs the baud rate set to 115200 under
+`Settings` > `GPS` > `GPS baud 115200`.
+
+The AT6668 units are all supported. For weak or indoor reception, the Unit-GPS
+with the external SMA antenna is the recommended drop in. If the receiver has
+no fresh fix and the companion app is connected with phone GPS enabled, furble
+uses the phone fix. The phone also sends its horizontal accuracy, which furble
+keeps with the fix; the `255` sentinel means unknown rather than a zero-metre
+fix. See [Companion camera management](../companion.md) for the phone location
+behavior, including the macOS terminal CLI's read-only battery CSV monitor over
+BLE or the StickS3 USB CDC console. See [Supported Hardware](Supported-Hardware)
+for the full GPS unit matrix.
+
+## Next steps
+
+- [UI Walkthrough](UI-Walkthrough): a screenshot of every page.
+- [Settings Reference](Settings-Reference): every setting explained.
+- [Controls](Controls): the button map and input modes.
