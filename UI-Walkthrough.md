@@ -50,9 +50,10 @@ On power up furble draws a boot splash with a progress bar while it brings up
 each subsystem (Infrared, Feedback, Storage, Power, Bluetooth, Companion). The
 splash is the shipped default and can be turned off under
 `Settings` > `Features` > `Boot screen`. The splash is drawn directly to the
-display before the LVGL interface takes over, so the simulator renders it during
-boot but it is replaced by the main menu before a script can capture it. It has
-no separate screenshot here.
+display before the LVGL interface takes over. `sim/scripts/docs-capture.sh`
+captures it through the `FURBLE_SIM_CAPTURE_SPLASH` hook.
+
+![Boot splash](img/boot-splash.png)
 
 ## Main menu
 
@@ -66,6 +67,8 @@ The main menu is the home screen. Its entries in order are:
 - **IR**: fire the camera over infrared. This entry appears only when the board
   has an IR LED and Infrared is enabled.
 - **Settings**: the settings tree, described below.
+- **Level**: the spirit level, shown when the IMU is enabled and its sensor is
+  present.
 - **Off**: power the device off.
 
 The header shows the connection state and the battery indicator.
@@ -134,9 +137,10 @@ are:
 - **GPS Data**: the live GPS page.
 - **Disconnect**: drop the camera and return to the main menu.
 
-When enabled under Settings > Sensors, Connected includes the Level spirit-level
-page and Diagnostics includes the live IMU readout. The simulator injects
-deterministic samples through the same production sensor seam.
+When enabled under Settings > Sensors, the home menu and Connected include the
+Level spirit-level page and Diagnostics includes the live IMU readout. The
+simulator injects deterministic samples through the same production sensor
+seam.
 
 ### Remote
 
@@ -174,7 +178,7 @@ The GPS Data page shows the live fix: age, satellite count, speed, latitude and
 longitude, altitude, and UTC date and time. It is reachable both here and under
 `Settings` > `GPS` > `GPS Data`.
 
-### GPS Satellites
+### Satellites
 
 ![GPS satellite detail page](img/gps-satellites.png)
 
@@ -255,9 +259,11 @@ fully visible.
 
 The Infrared submenu holds the Infrared on/off switch and the IR Protocol roller
 (Nikon, Sony, Canon, Canon 2s). The whole submenu is hidden unless the board has
-an IR LED. The simulator models a board without an active IR LED, so this page
-has no captured screenshot; see the
+an IR LED. The simulator reports an IR LED present behind the `FURBLE_SIM_IR`
+capture flag, so the submenu renders; see the
 [settings reference](Settings-Reference#infrared) for the values.
+
+![Infrared settings](img/settings-infrared.png)
 
 ### GPS
 
@@ -378,9 +384,11 @@ Diagnostics groups read-only status pages.
 
 The Storage submenu holds GPX Logging on/off, a GPX Interval roller, Export and
 Import Settings actions, and a Card Info page. It appears only on boards with a
-supported SD card slot. The simulator models a board without one, so this page
-has no captured screenshot; see the
+supported SD card slot. The simulator reports a mounted SD card behind the
+`FURBLE_SIM_SD` capture flag, so the submenu renders; see the
 [settings reference](Settings-Reference#storage).
+
+![Storage settings](img/settings-storage.png)
 
 ## Dark theme
 
