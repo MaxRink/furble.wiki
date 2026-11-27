@@ -71,12 +71,14 @@ About page and exposed through companion BLE Device Information.
 | `display` | `display status \| mode gui \| console \| brightness <value>`; the display workflow. |
 | `focus` | `press` or `release`. |
 | `ir` | `ir fire [protocol]`, 0 Nikon, 1 Sony, 2 Canon, 3 Canon 2s. |
+| `rail` | `rail status` prints the EXT_5V rail holders as a bit mask and one name per holder, the last output-mode interlock verdict, and the refused-cut and refused-enable counters. Read only: it never takes or drops a hold. |
 | `scan` | `start`, `stop`, or `list`. |
 | `bt` | Bluetooth diagnostics, see below. |
 | `feedback` | `feedback test <shutter\|countdown\|connect\|disconnect\|battery>`. |
 | `log` | `log <tag> <level>`, `*` sets all tags. |
 | `debug` | Dump internal state, see below. |
 | `flash` | `prepare` disarms the StickS3 PMIC watchdog and verifies download recovery; `cancel` restores it. |
+| `ota` | `status` reports the last OTA attempt, the available version and the boot rollback verdict. |
 | `reboot` | Restart the device. |
 | `help` | List every command. |
 
@@ -318,6 +320,11 @@ station. `wifi connect` and `wifi disconnect` act immediately, and
   0 when fix hold is off) and `hold_remaining` (ms left on a held fix). The GPS
   Data page shows a two row summary of the same state; this is where all of it
   is readable.
+  A boot whose `uart_driver_install()` failed has no receive queue and no GPS
+  task, so `receiver` reads `absent` and `baud` reads 0 for the whole session.
+  Nothing retries the install, and the GPS Data page reports the same absent
+  receiver instead of a detection state nothing can change. The failed install
+  is logged once as `Failed to install gps uart: <esp_err name> (0x<code>)`.
 - `gps on | off` drives the GPS setting and reloads the receiver.
 - `gps raw on | off` mirrors incoming NMEA to the console.
 - `gps raw hex on | off` mirrors every received UART chunk as hex, including
@@ -334,11 +341,16 @@ station. `wifi connect` and `wifi disconnect` act immediately, and
   in-view/used counts, DOP, and each decoded satellite.
 - `gps platform 0..4` saves the dynamic model (`0` do not send, `1` portable,
   `2` stationary, `3` pedestrian, `4` vehicle) and reloads the receiver. The
-  dyModel/PCAS11 effect is hardware-tuning-pending.
+  `dy` numbering behind PCAS11 is documented in CASIC R6 section 2.7.10 page 43
+  and absent from V4.2.0.3; whether it changes the fix on this unit is
+  hardware-tuning-pending.
 - `gps monhw` polls the CASIC MON-HW snapshot and waits up to 1.5 s for the
   reply, then prints the decoded and raw response. The offsets follow CASIC
-  2.14.2; the decode is hardware-confirmed on the AT6668, while the meaning of
-  individual status bits still needs a qualified antenna test.
+  MON-HW, section 2.13.2 page 81 of V4.2.0.3 or section 3.15.9 page 139 of R6.
+  The decode is hardware-confirmed on the AT6668, but the two revisions encode
+  `antStatus` differently, 0 is "initialising" in one and "open" in the other,
+  so the meaning of individual status bits still needs a qualified antenna
+  test.
 - `gps ubx` reports a u-blox M10 receiver: module, firmware and protocol from
   MON-VER, the NAV-PVT fix type, satellites, age and hAcc/vAcc/tAcc, whether
   the configuration read back matches, NAK count, the constellation mask, rate,
@@ -483,6 +495,27 @@ heap_trace: stopped, 3 records held
 
 `debug <target>` dumps internal state for one subsystem: `control`,
 `camera [idx]`, `ble`, `heap`, `tasks`, `power`, `gps`, `settings`, or `all`.
+
+## ota
+
+`ota status` prints the last OTA attempt and the boot rollback verdict:
+
+```
+ota: idle, error none
+progress: 0 percent, 0 of 0 bytes
+command: none, result none, reason none, detail none
+installed: 1.2.0
+available: 1.3.0, update yes
+slot: undefined, boot no_action, failure none
+```
+
+`reason` names a refused precondition and `detail` names a transfer failure,
+so `error verification_failed` with `detail signature_invalid` is one rejected
+signature and not a download problem. `slot` reports `pending_verify` until the
+new image proves healthy and `aborted` after a rollback. The command is
+read-only. Updates are started from the MQTT `cmd/ota` topic; the full topic
+and payload reference is in
+[MQTT and Home Assistant](../protocols/mqtt.md#ota-command-and-status).
 
 ## flash preflight
 

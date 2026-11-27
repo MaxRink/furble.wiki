@@ -16,8 +16,17 @@ matching `-debug` variant that adds verbose logging and the USB serial console.
 | `m5stick-c-plus` | ESP32 | 4 MB | No | M5StickC Plus, M5StickC Plus2 (EOL) | No | Plus and Plus2 share the image. The Plus2 is end of life. |
 | `m5stick-s3` | ESP32-S3 | 8 MB | Yes | M5StickS3 | No | Native USB Serial/JTAG. PSRAM enabled. Only board with Sleep while connected and Watchdog. |
 | `m5stack-core` | ESP32 | 4 MB | No | M5Stack Core (Basic/Gray) | No | No Auto off or Low battery. |
-| `m5stack-core2` | ESP32 | 16 MB | Yes | M5Stack Core2, M5Tough (untested) | Yes | PSRAM enabled. On-screen shutter buttons, touch calibration, power-button screen lock. The firmware detects the M5Tough and branches for it, but it has not been verified on hardware. |
-| `waveshare-s3-eth` | ESP32-S3 | 16 MB | Yes | Waveshare ESP32-S3-ETH | No | Display-less wired-Ethernet profile; hardware verification remains outstanding. |
+| `m5stack-core2` | ESP32 | 16 MB | Yes | M5Stack Core2, M5Tough (untested) | Yes | PSRAM enabled. On-screen shutter buttons, touch calibration, power-button screen lock. The M5Tough row enables its microSD slot, NS4168 speaker and battery-backed BM8563 RTC alarm wake from the vendor pinmap and schematic, but no Tough hardware has verified them. |
+| `waveshare-s3-eth` | ESP32-S3 | 16 MB | Yes | Waveshare ESP32-S3-ETH | No | Display-less wired-Ethernet node. Wi-Fi and BLE 5 on the SoC, W5500 for wired Ethernet. No PMIC, battery, RTC part, IMU or IR, and no software power-off path. Hardware verification remains outstanding. |
+
+The Waveshare ESP32-S3-ETH is a mains or PoE node. Its board row reports no
+battery, no PMIC, no RTC part, no IR emitter, no IMU and no software power-off
+path: there is no PMIC, no battery and no switchable rail to cut, so a
+power-off request is refused rather than leaving the node in a deep sleep with
+no wake source. A microSD slot is wired to GPIO 4 to 7, but no card-select pin
+is mapped, so the profile reports no SD slot. Wi-Fi and BLE 5 work alongside
+the wired link, and the optional PoE module feeds the same net as USB VBUS, so
+firmware cannot tell which supply is present.
 
 The developer-only `esp32-s3-headless` profile uses the documented 8 MB
 ESP32-S3-DevKitC-1 board and also includes MQTT. The 4 MB profiles omit the
@@ -35,7 +44,7 @@ by code review and the FauxNY test camera.
 | Canon EOS (Smart) | Smart device pairing. Supports GPS and AF-only focus. The AF writes come from Camera Connect evidence and await hardware validation; manual lens focus is not available. |
 | Canon EOS (Remote) | Remote controller pairing. Focus, no GPS. |
 | Nikon | Remote controller mode works (shutter only). Smart mode appears but does not pair. |
-| Sony | Sony ZV and most modern Sony bodies. |
+| Sony | Sony ZV and most modern Sony bodies. Two advertisement generations are accepted: 2020 and later bodies set tag 0x22 bit 1 and use the DD30/DD31 location handshake, while the 2019 generation (0xE8 or 0xEC) clears it and gets a direct DD11 write. The 2019 generation is covered by the virtual peer only and is untested on hardware. |
 | Ricoh | GR IV and GR IV HDF, firmware 1.20. Shutter capture with autofocus and GPS supported. Focus-only control is unsupported. GR III and GR IIIx expose the same BLE service UUIDs but remain uncertified because power and WLAN behaviour differ. GR II is Wi-Fi only. Numeric-comparison pairing displays the camera's six-digit code on the furble screen and is untested on hardware. |
 | Panasonic LUMIX | Implemented from S5II and BGH1 protocol traces. Shutter and GPS with clock are supported. There is no focus opcode, so focus control is disabled. Untested on hardware. |
 | PENTAX K-3 Mark III | Untested on hardware. The K-3 Mark III and K-3 Mark III Monochrome are matched by the Ricoh service UUIDs or the PENTAX name and use the Ricoh Imaging protocol path unchanged. The K-1, K-1 Mark II, KP, KF and K-70 connect over Wi-Fi only and are not supported. Shutter capture with autofocus and GPS follow the Ricoh class. Focus-only control is unsupported. |
@@ -61,6 +70,12 @@ baud is 9600; select `Auto` or a fixed 115200 under `Settings` > `GPS` >
 | Generic M10 UART module | u-blox MAX-M10S or other M10 | Module dependent | All five | Grove Port A, 3.3 V logic | Simulator-tested, hardware-untested. MAX-M10S runs at 9600 baud and MIA-M10Q at 38400, so select `Auto`. |
 | LilyGO T-Beam Supreme M10S | u-blox MAX-M10S | SMA | Not a furble board yet | On board | Receiver supported, board not ported. See plan 318. |
 | LilyGO T-Watch Ultra, T-LoRa Pager | u-blox MIA-M10Q | Built in | Not furble boards yet | On board | Receiver supported, boards not ported. See plan 318. |
+
+The M5Stack Core and the Waveshare ESP32-S3-ETH have no GPS UART. Grove
+Port A on the Core is the internal I2C bus that carries the IP5306 and the
+MPU6886, so it cannot host a UART, and GPIO13 on the Waveshare is the W5500
+SPI clock. Both report the receiver absent, and the GPS setting does not
+create one.
 
 The older Mini GPS/BDS Unit is end of life and runs at 9600 baud. `Auto` probes
 115200, 9600, 38400, 57600, 19200, and 4800, and requires two checksummed NMEA
